@@ -10,9 +10,12 @@ kubectl create namespace ccs3
 kubectl config set-context --current --namespace ccs3
 ```
 
+## Certificates
+Refer to https://github.com/computerclubsystem/ccs3-build-tools/blob/main/certificate-creation/README.md for information on how to create server and client certificates.
+
 ## Secrets
 The following secrets must be provided to the Kubernetes namespace `ccs3` created for the CCS3 cluster:
-- `nginx-certs` - this is a secret containing the two .crt and .key files for the Nginx static files service to operate. Create certificate files as described in `certificates/README.md` and provide them as secret in the Kubernetes `ccs3` namespace:
+- `nginx-certs` - this is a secret containing the two .crt and .key files for the Nginx static files service to operate. Create certificate files as described in https://github.com/computerclubsystem/ccs3-build-tools/blob/main/certificate-creation/README.md , navigate to the folder where they are created and provide them as secret in the Kubernetes `ccs3` namespace:
 ```bash
 kubectl create secret generic nginx-certs --from-file=ccs3-static-files-service.crt --from-file=ccs3-static-files-service.key
 ```
@@ -32,25 +35,29 @@ kubectl create secret generic qrcode-signin-certs --from-file=ccs3-qrcode-signin
 ```bash
 kubectl create secret generic redis-host --from-literal=host=ccs3-valkey-service
 ```
-- `storage-connection-string` - this one is needed by `state-manager` to connect to the database. The key is `conn-string`. Sample Postgre connection string using database with name `ccs3` - the database must already exist and also the user must have access to it:
+- `storage-connection-string` - this one is needed by `state-manager` service to connect to the database. The key is `conn-string`. Sample Postgre connection string using database with name `ccs3` and username `ccs3-state-manager` (change `<ip-address-or-host>` with the IP address or host name of the computer, where PostgreSQL is running (if PostgreSQL is installed on the same computer, use `127.0.0.1` or `localhost`, otherwise make sure the PostgreSQL configuration allows connections from the cluster computer IP address) and `<ccs3-state-manager-user-password>` with the real password of the user) - the database must already exist and also the user must have access to it:
 ```bash
-kubectl create secret generic storage-connection-string --from-literal=conn-string="postgresql://<ip-address-or-host>:5432/ccs3?user=<your-postgre-user>&password=<your-password>&connect_timeout=10&application_name=state-manager"
+kubectl create secret generic storage-connection-string --from-literal=conn-string="postgresql://<ip-address-or-host>:5432/ccs3?user=ccs3-state-manager&password=<ccs3-state-manager-user-password>&connect_timeout=10&application_name=state-manager"
 ```
 
 ## yaml files
 
-ALl commands that use `.yaml` files must be executed from the project root folder.
+All commands that use `.yaml` files must be executed from the project root folder.
 
 ### Development environment
 
-For development environment, apply the file `ccs3-local-dev.yaml` - this one exposes Redis through LoadBalancer service so it is available for local development and apps debugged locally will be able to access Redis which runs inside Kubernetes cluster:
+For development environment, apply the file `ccs3-local-dev.yaml` - this one exposes Redis through LoadBalancer service so it is available for local development and apps debugged locally will be able to access Redis which runs inside Kubernetes cluster. Also the `static-files-service` is running so it can serve the new Windows app version to the clients (refer to `README-static-files-service.md` to see how to create files served by `static-files-service`). Make sure you navigated to the folder `devops` where `ccs3-local-dev.yaml` is and:
 ```bash
 kubectl apply -f ccs3-local-dev.yaml
+```
+If you want all services running:
+```bash
+kubectl apply -f ccs3-local-all.yaml
 ```
 
 ### Production environment
 
-For production environment, apply the file `ccs3-prod.yaml`:
+For production environment, apply the file `ccs3-prod.yaml` - this one runs all the services:
 ```bash
 kubectl apply -f ccs3-prod.yaml
 ```
