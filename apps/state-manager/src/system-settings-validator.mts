@@ -1,7 +1,8 @@
+import { URL } from 'node:url';
+
 import { ValueOf } from '@computerclubsystem/types/declarations.mjs';
 import { SystemSettingNameWithValue } from '@computerclubsystem/types/entities/system-setting-name-with-value.mjs';
 import { SystemSettingsName } from '@computerclubsystem/types/entities/system-setting-name.mjs';
-import { URL } from 'node:url';
 
 export class SystemSettingsValidator {
     validateNameWithValues(systemSettingsNameWithValues: SystemSettingNameWithValue[]): ValidateNameWithValuesResult {
@@ -36,7 +37,6 @@ export class SystemSettingsValidator {
                 case SystemSettingsName.timezone: {
                     // We will consider timezones always valid
                     // we could even have empty timezone which means to use the timezone configured on the server
-                    result.failed = false;
                     break;
                 }
                 case SystemSettingsName.token_duration: {
@@ -78,12 +78,10 @@ export class SystemSettingsValidator {
                         result.errorMessage = this.getOutOfRangeErrorMessage(item) + '. Valid values are >= 0';
                         return result;
                     }
-                    result.failed = false;
                     break;
                 }
                 case SystemSettingsName.feature_qrcode_sign_in_enabled: {
                     // This is always valid ("yes" or anything else)
-                    result.failed = false;
                     break;
                 }
                 case SystemSettingsName.feature_qrcode_sign_in_server_public_url: {
@@ -117,22 +115,74 @@ export class SystemSettingsValidator {
                     break;
                 }
                 case SystemSettingsName.feature_second_price: {
-                    if (!item.value || this.isNullOrWhiteSpace(item.value)) {
-                        // Empty value is allowed
-                        result.failed = false;
-                        return result;
+                    const isEmpty = this.isNullOrWhiteSpace(item.value);
+                    if (!isEmpty) {
+                        // This setting can have two parts - currency text and rate as number
+                        const parts = item!.value!.split(',', 2).map(x => x.trim());
+                        const secondPriceRate = +parts[1];
+                        const isSecondPriceRateValid = secondPriceRate > 0;
+                        if (!isSecondPriceRateValid) {
+                            result.failed = true;
+                            result.errorCode = ValidateNameWithValuesErrorCode.outOfRange;
+                            result.errorMessage = this.getOutOfRangeErrorMessage(item) + '. Valid values are > 0';
+                            return result;
+                        }
                     }
-                    // This setting can have two parts - currency text and rate as number
-                    const parts = item.value.split(',', 2).map(x => x.trim());
-                    const secondPriceRate = +parts[1];
-                    const isSecondPriceRateValid = secondPriceRate > 0;
-                    if (!isSecondPriceRateValid) {
-                        result.failed = true;
-                        result.errorCode = ValidateNameWithValuesErrorCode.outOfRange;
-                        result.errorMessage = this.getOutOfRangeErrorMessage(item) + '. Valid values are > 0';
-                        return result;
+                    break;
+                }
+                case SystemSettingsName.constrained_prepaid_tariff: {
+                    const isEmpty = this.isNullOrWhiteSpace(item.value);
+                    if (!isEmpty) {
+                        const parts = item!.value!.split(',').map(x => x.trim());
+                        // Parts must be either 3 or 4 (group ids are optional)
+                        if (parts.length < 3 || parts.length > 4) {
+                            result.failed = true;
+                            result.errorCode = ValidateNameWithValuesErrorCode.outOfRange;
+                            result.errorMessage = 'Valid values must contain 3 or 4 parts separated with comma';
+                            return result;
+                        }
+                        const durationText = parts[0];
+                        if (!this.isDuration(durationText)) {
+                            result.failed = true;
+                            result.errorCode = ValidateNameWithValuesErrorCode.outOfRange;
+                            result.errorMessage = `The value '${durationText}' is not a valid duration. Example of valid value: 10:00`;
+                            return result;
+                        }
+                        const amountText = parts[1];
+                        if (!this.isAmount(amountText)) {
+                            result.failed = true;
+                            result.errorCode = ValidateNameWithValuesErrorCode.outOfRange;
+                            result.errorMessage = `The value '${amountText}' is not a valid amount. Example of valid values: 20.00 , 20 , 10.50`;
+                            return result;
+                        }
+                        const passwordText = parts[2];
+                        if (this.isNullOrWhiteSpace(passwordText)) {
+                            result.failed = true;
+                            result.errorCode = ValidateNameWithValuesErrorCode.emptyValue;
+                            result.errorMessage = `The password is empty. It must contain a value`;
+                            return result;
+                        }
+                        const groupIdsText = parts[3];
+                        if (!this.isNullOrWhiteSpace(groupIdsText)) {
+                            const groupIdsParts = groupIdsText.split(';').map(x => x.trim());
+                            if (groupIdsParts.length > 0) {
+                                for (const groupIdText of groupIdsParts) {
+                                    if (this.isNullOrWhiteSpace(groupIdText)) {
+                                        result.failed = true;
+                                        result.errorCode = ValidateNameWithValuesErrorCode.emptyValue;
+                                        result.errorMessage = `The group id is empty. It must contain number greater than 0`;
+                                        return result;
+                                    }
+                                    if (!this.isPositiveInteger(groupIdText)) {
+                                        result.failed = true;
+                                        result.errorCode = ValidateNameWithValuesErrorCode.outOfRange;
+                                        result.errorMessage = `The group id '${groupIdText}' is invalid. It must be number greater than 0`;
+                                        return result;
+                                    }
+                                }
+                            }
+                        }
                     }
-                    result.failed = false;
                     break;
                 }
                 default:
@@ -158,12 +208,25 @@ export class SystemSettingsValidator {
     private getOutOfRangeErrorMessage(systemSettingNameWithValue: SystemSettingNameWithValue): string {
         return `The value '${systemSettingNameWithValue.value}' is out of range for the setting '${systemSettingNameWithValue.name}'`;
     }
+
+    private isDuration(value: string): boolean {
+        return /^\d+:(?:[0-5]\d)$/.test(value);
+    }
+
+    private isAmount(value: string): boolean {
+        return /^\d+(?:\.\d{2})?$/.test(value);
+    }
+
+    private isPositiveInteger(value: string): boolean {
+        return /^\d+$/.test(value) && Number(value) >= 1;
+    }
 }
 
 export const ValidateNameWithValuesErrorCode = {
     outOfRange: 'out-of-range',
     unknownSettingName: 'unknown-setting-name',
     invalidUrl: 'invalid-url',
+    emptyValue: 'empty-value',
 } as const;
 export type ValidateNameWithValuesErrorCode = ValueOf<typeof ValidateNameWithValuesErrorCode>;
 

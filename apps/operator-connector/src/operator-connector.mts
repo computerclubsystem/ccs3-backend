@@ -53,7 +53,7 @@ import { BusGetAllSystemSettingsReplyMessageBody } from '@computerclubsystem/typ
 import { BusErrorCode } from '@computerclubsystem/types/messages/bus/declarations/bus-error-code.mjs';
 import { createBusGetAllSystemSettingsRequestMessage } from '@computerclubsystem/types/messages/bus/bus-get-all-system-settings.messages.mjs';
 import { SystemSetting } from '@computerclubsystem/types/entities/system-setting.mjs';
-import { BusAllSystemSettingsNotificationMessage } from '@computerclubsystem/types/messages/bus/bus-all-system-settings-notification.message.mjs';
+import { BusAllSystemSettingsNotificationMessage, ParsedSystemSettings } from '@computerclubsystem/types/messages/bus/bus-all-system-settings-notification.message.mjs';
 import { BusGetLastCompletedShiftReplyMessageBody, createBusGetLastCompletedShiftRequestMessage } from '@computerclubsystem/types/messages/bus/bus-get-last-completed-shift.messages.mjs';
 import { createOperatorSignInInformationNotificationMessage } from '@computerclubsystem/types/messages/operators/operator-sign-in-information-notification.message.mjs';
 import { createOperatorPublicConfigurationNotificationMessage, OperatorPublicConfigurationNotificationMessage } from '@computerclubsystem/types/messages/operators/operator-public-configuration-notification.message.mjs';
@@ -236,7 +236,7 @@ export class OperatorConnector {
             }
         } else {
             // This will barely happen - only if the operator request comes before the state-manager to had a chance to calculate device statuses
-            // Usually only on services start and can happen only in very short amount of time (like less than the time to refresh teh device statuses which is 5 seconds by default)
+            // Usually only on services start and can happen only in very short amount of time (like less than the time to refresh the device statuses which is 5 seconds by default)
             // If this happens simply do not respond to the operator - it will timeout and will get the next device statuses notification message
         }
     }
@@ -616,7 +616,8 @@ export class OperatorConnector {
 
     processBusAllSystemSettingsNotificationMessage(message: BusAllSystemSettingsNotificationMessage): void {
         this.state.systemSettings = message.body.systemSettings;
-        this.applySystemSettings(this.state.systemSettings);
+        this.state.parsedSystemSettings = message.body.parsedSettings;
+        this.applySystemSettings(this.state.systemSettings, this.state.parsedSystemSettings);
         // TODO: Send appropriate settings to all connected clients
     }
 
@@ -1198,6 +1199,9 @@ export class OperatorConnector {
             cleanUpCodeSignInInterval: 1 * 60 * 1000,
             // 30 minutes
             tokenExpirationMilliseconds: 1800000,
+            parsedSystemSettings: {
+                constrainedPrepaidTariff: null,
+            },
         };
         return state;
     }
@@ -1241,8 +1245,9 @@ export class OperatorConnector {
         this.serveStaticFiles();
     }
 
-    applySystemSettings(systemSettings: SystemSetting[]): void {
-        // TODO: Set this.state values according to systemSettings
+    applySystemSettings(systemSettings: SystemSetting[], parsedSystemSettings: ParsedSystemSettings): void {
+        this.state.systemSettings = systemSettings;
+        this.state.parsedSystemSettings = parsedSystemSettings;
         this.state.isQrCodeSignInFeatureEnabled = systemSettings.find(x => x.name === SystemSettingsName.feature_qrcode_sign_in_enabled)?.value?.trim() === 'yes';
         const tokenDurationSystemSettingTextValue = systemSettings.find(x => x.name === SystemSettingsName.token_duration)?.value?.trim();
         const tokenDurationValue = tokenDurationSystemSettingTextValue ? (+tokenDurationSystemSettingTextValue) * 1000 : 0;
@@ -1258,9 +1263,8 @@ export class OperatorConnector {
         this.publishToSharedChannelAndWaitForReply<BusGetAllSystemSettingsReplyMessageBody>(busReqMsg, null)
             .subscribe(replyMsg => {
                 if (!replyMsg.header.failure) {
-                    this.state.systemSettings = replyMsg.body.systemSettings;
                     // Generate objects based on system settings
-                    this.applySystemSettings(this.state.systemSettings);
+                    this.applySystemSettings(replyMsg.body.systemSettings, replyMsg.body.parsedSettings);
                 }
             });
     }

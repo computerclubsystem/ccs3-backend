@@ -1,6 +1,6 @@
+import { Tariff } from '../../entities/tariff.mjs';
 import { MessageType } from '../declarations/message-type.mjs';
 import { Message } from '../declarations/message.mjs';
-import { Tariff } from 'src/entities/tariff.mjs';
 
 export interface BusCreateTariffRequestMessageBody {
     tariff: Tariff;

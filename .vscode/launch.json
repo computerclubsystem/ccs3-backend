@@ -13,7 +13,10 @@
             ],
             "program": "${workspaceFolder}/apps/state-manager/src/index.mts",
             "env": {
-                "CCS3_REDIS_PORT": "30637"
+                // Port 30637 in case Valkey is running in kubernetes started with ccs3-local-dev.yaml
+                // "CCS3_REDIS_PORT": "30637"
+                // Port 6379 in case Valkey is running locally
+                "CCS3_REDIS_PORT": "6379"
             },
             // TODO: Either do not use "outFiles" or specify build folder of every library that is used by this application
             "outFiles": [
@@ -29,7 +32,10 @@
             ],
             "program": "${workspaceFolder}/apps/pc-connector/src/index.mts",
             "env": {
-                "CCS3_REDIS_PORT": "30637"
+                // Port 30637 in case Valkey is running in kubernetes started with ccs3-local-dev.yaml
+                // "CCS3_REDIS_PORT": "30637"
+                // Port 6379 in case Valkey is running locally
+                "CCS3_REDIS_PORT": "6379"
             },
             // TODO: Either do not use "outFiles" or specify build folder of every library that is used by this application
             "outFiles": [
@@ -45,7 +51,10 @@
             ],
             "program": "${workspaceFolder}/apps/operator-connector/src/index.mts",
             "env": {
-                "CCS3_REDIS_PORT": "30637"
+                // Port 30637 in case Valkey is running in kubernetes started with ccs3-local-dev.yaml
+                // "CCS3_REDIS_PORT": "30637"
+                // Port 6379 in case Valkey is running locally
+                "CCS3_REDIS_PORT": "6379"
             },
             // TODO: Either do not use "outFiles" or specify build folder of every library that is used by this application
             "outFiles": [
@@ -61,7 +70,10 @@
             ],
             "program": "${workspaceFolder}/apps/qrcode-signin/src/index.mts",
             "env": {
-                "CCS3_REDIS_PORT": "30637"
+                // Port 30637 in case Valkey is running in kubernetes started with ccs3-local-dev.yaml
+                // "CCS3_REDIS_PORT": "30637"
+                // Port 6379 in case Valkey is running locally
+                "CCS3_REDIS_PORT": "6379"
             },
             // TODO: Either do not use "outFiles" or specify build folder of every library that is used by this application
             "outFiles": [

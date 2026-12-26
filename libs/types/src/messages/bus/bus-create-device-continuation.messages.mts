@@ -1,6 +1,6 @@
 import { MessageType } from '../declarations/message-type.mjs';
 import { Message } from '../declarations/message.mjs';
-import { DeviceContinuation } from 'src/entities/device-continuation.mjs';
+import { DeviceContinuation } from '../../entities/device-continuation.mjs';
 
 export interface BusCreateDeviceContinuationRequestMessageBody {
     deviceContinuation: DeviceContinuation;

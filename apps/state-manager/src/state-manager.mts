@@ -115,6 +115,9 @@ import { TariffUsage } from '@computerclubsystem/types/messages/shared-declarati
 import { DeviceUsage } from '@computerclubsystem/types/messages/shared-declarations/device-usage.mjs';
 import { BusGetTariffCurrentUsageRequestMessage, createBusGetTariffCurrentUsageReplyMessage } from '@computerclubsystem/types/messages/bus/bus-get-tariff-current-usage.messages.mjs';
 import { IDeviceWithTariff } from './storage/entities/device-with-tariff.mjs';
+import { ConstrainedPrepaidTariff } from '@computerclubsystem/types/messages/shared-declarations/non-admin-customer-card-creation-constraints.mjs';
+import { SystemSettingNameWithValue } from '@computerclubsystem/types/entities/system-setting-name-with-value.mjs';
+import { BusCreateConstrainedPrepaidTariffRequestMessage, createBusCreateConstrainedPrepaidTariffReplyMessage } from '@computerclubsystem/types/messages/bus/bus-create-constrained-prepaid-tariff.messages.mjs';
 
 export class StateManager {
     private readonly className = (this as object).constructor.name;
@@ -509,7 +512,8 @@ export class StateManager {
                 this.publishToSharedChannel(replyMsg, message);
                 return;
             }
-            await this.storageProvider.updateSystemSettingsValues(message.body.systemSettingsNameWithValues);
+            const trimmed = message.body.systemSettingsNameWithValues?.map<SystemSettingNameWithValue>((x: SystemSettingNameWithValue) => ({ name: x.name, value: x.value?.trim() ?? null }));
+            await this.storageProvider.updateSystemSettingsValues(trimmed);
             // After update, load the settings again and apply them so they have immediate effect
             const storageSystemSettings = await this.loadSystemSettings();
             this.applySystemSettings();
@@ -517,6 +521,10 @@ export class StateManager {
             // Also publish notification message so other services know about the new settings
             const notificationMsg = createBusAllSystemSettingsNotificationMessage();
             notificationMsg.body.systemSettings = storageSystemSettings.map(x => this.entityConverter.toSystemSetting(x));
+            notificationMsg.body.parsedSettings = {
+                constrainedPrepaidTariff: this.state.constrainedPrepaidTariff,
+            };
+            // TODO: Remove passwords from settings
             this.publishNotificationMessageToSharedChannel(notificationMsg);
         } catch (err) {
             this.setErrorToReplyMessage(err, message, replyMsg);
@@ -529,6 +537,10 @@ export class StateManager {
         try {
             const storageAllSystemSettings = await this.storageProvider.getAllSystemSettings();
             replyMsg.body.systemSettings = storageAllSystemSettings.map(x => this.entityConverter.toSystemSetting(x));
+            replyMsg.body.parsedSettings = {
+                constrainedPrepaidTariff: this.state.constrainedPrepaidTariff,
+            };
+            // TODO: Remove passwords from settings
             this.publishToSharedChannel(replyMsg, message);
         } catch (err) {
             this.setErrorToReplyMessage(err, message, replyMsg);
@@ -640,6 +652,9 @@ export class StateManager {
                 break;
             case MessageType.busCreateTariffRequest:
                 this.processBusCreateTariffRequestMessage(message as BusCreateTariffRequestMessage);
+                break;
+            case MessageType.busCreateConstrainedPrepaidTariffRequest:
+                this.processBusCreateConstrainedTariffRequestMessage(message as BusCreateConstrainedPrepaidTariffRequestMessage);
                 break;
             case MessageType.busUpdateTariffRequest:
                 this.processBusUpdateTariffRequestMessage(message as BusUpdateTariffRequestMessage);
@@ -3150,6 +3165,74 @@ export class StateManager {
         }
     }
 
+    async processBusCreateConstrainedTariffRequestMessage(message: BusCreateConstrainedPrepaidTariffRequestMessage): Promise<void> {
+        const replyMsg = createBusCreateConstrainedPrepaidTariffReplyMessage();
+        try {
+            if (!this.state.constrainedPrepaidTariff) {
+                replyMsg.header.failure = true;
+                replyMsg.header.errors = [{
+                    code: BusErrorCode.constrainedPrepaidTariffsAreNotAllowed,
+                    description: `Constrained prepaid tariffs are not allowed`,
+                }];
+                this.publishToOperatorsChannel(replyMsg, message);
+                return;
+            }
+            const tariff = message.body.tariff;
+            if (!tariff) {
+                replyMsg.header.failure = true;
+                replyMsg.header.errors = [{
+                    code: BusErrorCode.tariffNotProvided,
+                    description: `Constrained tariff data is not provided`,
+                }];
+                this.publishToOperatorsChannel(replyMsg, message);
+                return;
+            }
+
+            const trimmedTariffName = tariff.name?.trim();
+            if (this.isWhiteSpace(trimmedTariffName)) {
+                replyMsg.header.failure = true;
+                replyMsg.header.errors = [{
+                    code: BusErrorCode.nameCannotBeEmpty,
+                    description: `Name can not be empty`,
+                }];
+                this.publishToOperatorsChannel(replyMsg, message);
+                return;
+            }
+
+            const requestedTariffToCreate: Tariff = {
+                enabled: true,
+                name: trimmedTariffName,
+                description: tariff.description,
+                duration: this.state.constrainedPrepaidTariff.duration,
+                price: this.state.constrainedPrepaidTariff.price,
+                type: TariffType.prepaid,
+                canBeStartedByCustomer: tariff.canBeStartedByCustomer,
+            } as Tariff;
+            const tariffToCreate = this.tariffHelper.createTariffFromRequested(requestedTariffToCreate);
+            tariffToCreate.createdByUserId = message.body.userId;
+            const storageTariffToCreate = this.entityConverter.toStorageTariff(tariffToCreate);
+            storageTariffToCreate.created_at = this.dateTimeHelper.getCurrentUTCDateTimeAsISOString();
+            const createdStorageTariff = await this.storageProvider.createTariff(storageTariffToCreate, null, this.state.constrainedPrepaidTariff.groupIds);
+            if (!createdStorageTariff) {
+                replyMsg.header.failure = true;
+                replyMsg.header.errors = [{
+                    code: BusErrorCode.serverError,
+                    description: `Can't create tariff`,
+                }];
+                this.publishToOperatorsChannel(replyMsg, message);
+                return;
+            }
+            await this.cacheAllTariffs();
+            const createdTariff = this.entityConverter.toTariff(createdStorageTariff);
+            replyMsg.body.tariff = createdTariff;
+            this.publishToOperatorsChannel(replyMsg, message);
+        } catch (err) {
+            this.logger.warn(`Can't process BusCreateConstrainedPrepaidTariffRequestMessage message`, message, err);
+            this.setErrorToReplyMessage(err, message, replyMsg);
+            this.publishToOperatorsChannel(replyMsg, message);
+        }
+    }
+
     async processBusCreateTariffRequestMessage(message: BusCreateTariffRequestMessage): Promise<void> {
         const replyMsg = createBusCreateTariffReplyMessage();
         try {
@@ -3583,6 +3666,8 @@ export class StateManager {
     };
 
     private mainTimerCallback(): void {
+        // TODO: now can be NaN if the configures timezone does not exist
+        //       If now is NaN the device statuses are never refreshed and not shown in UI
         const now = this.dateTimeHelper.getCurrentDateTimeAsNumber();
         this.checkForRefreshDeviceStatuses(now);
         this.manageLogFiltering(now);
@@ -4061,6 +4146,7 @@ export class StateManager {
                 [SystemSettingsName.feature_qrcode_sign_in_enabled]: false,
                 [SystemSettingsName.feature_qrcode_sign_in_server_public_url]: '',
                 [SystemSettingsName.feature_qrcode_sign_in_token_duration]: qrCodeSignInTokenDurationDays,
+                [SystemSettingsName.constrained_prepaid_tariff]: '',
             },
             lastDeviceStatusRefreshAt: 0,
             deviceStatusRefreshInProgress: false,
@@ -4068,6 +4154,7 @@ export class StateManager {
             // 5 minutes
             codeSignInDurationSeconds: 5 * 60,
             longLivedTokenDurationSeconds: qrCodeSignInTokenDurationDays * 24 * 60 * 60,
+            constrainedPrepaidTariff: null,
         };
         return state;
     }
@@ -4088,6 +4175,7 @@ export class StateManager {
             [SystemSettingsName.feature_qrcode_sign_in_enabled]: getAsBoolean(SystemSettingsName.feature_qrcode_sign_in_enabled),
             [SystemSettingsName.feature_qrcode_sign_in_server_public_url]: settingsMap.get(SystemSettingsName.feature_qrcode_sign_in_server_public_url)?.value,
             [SystemSettingsName.feature_qrcode_sign_in_token_duration]: getAsNumber(SystemSettingsName.feature_qrcode_sign_in_token_duration),
+            [SystemSettingsName.constrained_prepaid_tariff]: settingsMap.get(SystemSettingsName.constrained_prepaid_tariff)?.value?.trim(),
         };
         return allSystemSettings;
     }
@@ -4097,6 +4185,7 @@ export class StateManager {
         // not just set to this.state.systemSettings
         this.applySystemSettingTimeZone();
         this.applySystemSettingLongLivedTokenDuration();
+        this.applyConstrainedPrepaidTariff();
     }
 
     getFreeSecondsAtComputerSessionStart(): number {
@@ -4135,6 +4224,10 @@ export class StateManager {
         const notificationMsg = createBusAllSystemSettingsNotificationMessage();
         const systemSettings = storageSystemSettings.map(x => this.entityConverter.toSystemSetting(x));
         notificationMsg.body.systemSettings = systemSettings;
+        notificationMsg.body.parsedSettings = {
+            constrainedPrepaidTariff: this.state.constrainedPrepaidTariff,
+        };
+        // TODO: Remove passwords from settings
         this.publishToSharedChannel(notificationMsg, null);
 
         this.state.mainTimerHandle = setInterval(() => this.mainTimerCallback(), 1000);
@@ -4237,6 +4330,42 @@ export class StateManager {
         this.dateTimeHelper.setDefaultTimeZone(this.state.systemSettings[SystemSettingsName.timezone]);
     }
 
+    applyConstrainedPrepaidTariff(): void {
+        const trimmedSettingValue = (this.state.systemSettings[SystemSettingsName.constrained_prepaid_tariff] || '').trim();
+        if (this.isWhiteSpace(trimmedSettingValue)) {
+            this.state.constrainedPrepaidTariff = null;
+            return;
+        }
+        const validateResult = new SystemSettingsValidator().validateNameWithValues([{
+            name: SystemSettingsName.constrained_prepaid_tariff,
+            value: trimmedSettingValue,
+        }]);
+        if (validateResult.failed) {
+            this.logger.warn(`The setting '${SystemSettingsName.constrained_prepaid_tariff}' has invalid value '${trimmedSettingValue}'. ${validateResult.errorCode}: ${validateResult.errorMessage}`);
+            this.state.constrainedPrepaidTariff = null;
+            return;
+        }
+        try {
+            const constraints: ConstrainedPrepaidTariff = {
+                price: 0, duration: 0, groupIds: [], password: '',
+            };
+            const parts = trimmedSettingValue.split(',');
+            const durationParts = parts[0].split(':');
+            constraints.duration = Number(durationParts[0]) * 60 + Number(durationParts[1]);
+            constraints.price = Number(parts[1]);
+            constraints.password = parts[2];
+            const groupIdsText = parts[3];
+            if (groupIdsText) {
+                const groupIdsParts = groupIdsText.split(';');
+                constraints.groupIds = [...new Set<number>(groupIdsParts.map(x => Number(x)))];
+            }
+            this.state.constrainedPrepaidTariff = constraints;
+        } catch (err) {
+            this.state.constrainedPrepaidTariff = null;
+            this.logger.warn(`Cannot parse setting '${SystemSettingsName.constrained_prepaid_tariff}' value '${trimmedSettingValue}'`, err);
+        }
+    }
+
     setErrorToReplyMessage(err: unknown, requestMessage: Message<unknown>, replyMessage: Message<unknown>): void {
         this.logger.warn(`Can't process request message`, requestMessage, err);
         replyMessage.header.failure = true;
@@ -4298,6 +4427,7 @@ interface StateManagerState {
     filterLogsRequestedAt?: number | null;
     codeSignInDurationSeconds: number;
     longLivedTokenDurationSeconds: number;
+    constrainedPrepaidTariff: ConstrainedPrepaidTariff | null;
 }
 
 interface StateManagerStateSystemSettings {
@@ -4310,4 +4440,5 @@ interface StateManagerStateSystemSettings {
     [SystemSettingsName.feature_qrcode_sign_in_enabled]: boolean;
     [SystemSettingsName.feature_qrcode_sign_in_server_public_url]: string | undefined | null;
     [SystemSettingsName.feature_qrcode_sign_in_token_duration]: number;
+    [SystemSettingsName.constrained_prepaid_tariff]: string | undefined | null;
 }

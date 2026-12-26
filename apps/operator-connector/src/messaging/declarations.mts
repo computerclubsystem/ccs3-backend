@@ -1,11 +1,16 @@
 import { RedisPubClient } from '@computerclubsystem/redis-client';
 import { OperatorReplyMessage, OperatorRequestMessage } from '@computerclubsystem/types/messages/operators/declarations/operator.message.mjs';
 import { WssServer } from '@computerclubsystem/websocket-server';
-import { CacheHelper } from 'src/cache-helper.mjs';
-import { ConnectedClientData, OperatorConnectorState, OperatorConnectorValidators } from 'src/declarations.mjs';
-import { ErrorReplyHelper } from 'src/error-reply-helper.mjs';
-import { Logger } from 'src/logger.mjs';
-import { SubjectsService } from 'src/subjects.service.mjs';
+import { ConnectedClientData, OperatorConnectorState, OperatorConnectorValidators } from '../declarations.mjs';
+import { Logger } from '../logger.mjs';
+import { SubjectsService } from '../subjects.service.mjs';
+import { CacheHelper } from '../cache-helper.mjs';
+import { ErrorReplyHelper } from '../error-reply-helper.mjs';
+// import { CacheHelper } from 'src/cache-helper.mjs';
+// import { ConnectedClientData, OperatorConnectorState, OperatorConnectorValidators } from 'src/declarations.mjs';
+// import { ErrorReplyHelper } from 'src/error-reply-helper.mjs';
+// import { Logger } from 'src/logger.mjs';
+// import { SubjectsService } from 'src/subjects.service.mjs';
 
 export interface ProcessOperatorRequestMessageContext {
     message: OperatorRequestMessage<unknown>;

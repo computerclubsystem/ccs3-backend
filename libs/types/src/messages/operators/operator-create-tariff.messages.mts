@@ -1,6 +1,6 @@
 import { OperatorReplyMessageType } from './declarations/operator-message-type.mjs';
 import { OperatorReplyMessage, OperatorRequestMessage } from './declarations/operator.message.mjs';
-import { Tariff } from 'src/entities/tariff.mjs';
+import { Tariff } from '../../entities/tariff.mjs';
 
 export interface OperatorCreateTariffRequestMessageBody {
     tariff: Tariff;
@@ -12,7 +12,7 @@ export type OperatorCreateTariffRequestMessage = OperatorRequestMessage<Operator
 
 
 export interface OperatorCreateTariffReplyMessageBody {
-    tariff: Tariff;
+    tariff?: Tariff;
 }
 
 export type OperatorCreateTariffReplyMessage = OperatorReplyMessage<OperatorCreateTariffReplyMessageBody>;

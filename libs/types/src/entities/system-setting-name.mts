@@ -1,4 +1,4 @@
-import { ValueOf } from "src/declarations.mjs";
+import { ValueOf } from '../declarations.mjs';
 
 export const SystemSettingsName = {
     device_status_refresh_interval: 'device_status_refresh_interval',
@@ -11,5 +11,6 @@ export const SystemSettingsName = {
     feature_qrcode_sign_in_server_public_url: 'feature_qrcode_sign_in_server_public_url',
     feature_qrcode_sign_in_token_duration: 'feature_qrcode_sign_in_token_duration',
     feature_second_price: 'feature_second_price',
+    constrained_prepaid_tariff: 'constrained_prepaid_tariff',
 } as const;
 export type SystemSettingsName = ValueOf<typeof SystemSettingsName>;

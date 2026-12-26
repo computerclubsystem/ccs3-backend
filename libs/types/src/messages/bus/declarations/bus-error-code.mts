@@ -1,4 +1,4 @@
-import { ValueOf } from "src/declarations.mjs";
+import { ValueOf } from '../../../declarations.mjs';
 
 export const BusErrorCode = {
     invalidToken: 'invalid-token',
@@ -64,5 +64,6 @@ export const BusErrorCode = {
     cannotCompleteShift: 'cannot-complete-shift',
     targetDeviceIsNotAvailableForTransfer: 'target-device-is-not-available-for-transfer',
     tariffIsInUse: 'tariff-is-in-use',
+    constrainedPrepaidTariffsAreNotAllowed: 'constrained-prepaid-tariffs-are-not-allowed',
 } as const;
 export type BusErrorCode = ValueOf<typeof BusErrorCode>;

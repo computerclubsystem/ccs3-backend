@@ -1,6 +1,7 @@
-import { SystemSetting } from 'src/entities/system-setting.mjs';
+import { SystemSetting } from '../../entities/system-setting.mjs';
 import { MessageType } from '../declarations/message-type.mjs';
 import { Message } from '../declarations/message.mjs';
+import { ParsedSystemSettings } from './bus-all-system-settings-notification.message.mjs';
 
 export type BusGetAllSystemSettingsRequestMessageBody = object;
 
@@ -17,6 +18,7 @@ export function createBusGetAllSystemSettingsRequestMessage(): BusGetAllSystemSe
 
 export interface BusGetAllSystemSettingsReplyMessageBody {
     systemSettings: SystemSetting[];
+    parsedSettings: ParsedSystemSettings;
 }
 
 export type BusGetAllSystemSettingsReplyMessage = Message<BusGetAllSystemSettingsReplyMessageBody>;

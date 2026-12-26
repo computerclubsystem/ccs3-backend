@@ -10,6 +10,7 @@ import { PermissionName } from '@computerclubsystem/types/entities/declarations/
 import { ValueOf } from '@computerclubsystem/types/declarations.mjs';
 import { UserAuthDataCacheValue } from './cache-helper.mjs';
 import { TariffValidator } from './tariff-validator.mjs';
+import { ParsedSystemSettings } from '@computerclubsystem/types/messages/bus/bus-all-system-settings-notification.message.mjs';
 
 export interface ConnectedClientData {
     connectionId: number;
@@ -84,6 +85,7 @@ export interface OperatorConnectorState {
     cleanUpCodeSignInInterval: number;
     lastCodeSignInCleanUpAt?: number | null;
     tokenExpirationMilliseconds: number;
+    parsedSystemSettings: ParsedSystemSettings;
 }
 
 export interface OperatorConnectorValidators {

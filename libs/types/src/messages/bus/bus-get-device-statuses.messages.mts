@@ -1,4 +1,4 @@
-import { TariffShortInfo } from 'src/entities/tariff.mjs';
+import { TariffShortInfo } from '../../entities/tariff.mjs';
 import { MessageType } from '../declarations/message-type.mjs';
 import { Message } from '../declarations/message.mjs';
 import { DeviceStatus } from './bus-device-statuses-notification.message.mjs';

@@ -1,0 +1,18 @@
+INSERT INTO system_setting
+(
+    name,
+    type,
+    description,
+    value
+)
+VALUES
+(
+    'constrained_prepaid_tariff',
+    'string',
+    'Whether to allow creating constrained prepaid tariffs. This setting sets the duration, price, password and groups for the prepaid tariff. The format is duration,price,password,groupid1;groupid2;groupid3... Group ids are optional. The value can contain only two commas separating duration,price,password. If you use groups, look at their ids in Settings -> Device Groups - Id column. The password must not contain comma (,). Leave empty if creating constrained prepaid tariffs is not supported. Default value is empty. Example with duration 10:00, price 15.00, password 12345678 and groups with id 1 and 2: 10:00,15.00,12345678,1;2',
+    ''
+);
+
+UPDATE db_metadata
+SET value = '45'
+WHERE name = 'database-version';

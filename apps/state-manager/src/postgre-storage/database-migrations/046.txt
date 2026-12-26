@@ -1,0 +1,14 @@
+INSERT INTO permission
+(
+    name,
+    description
+)
+VALUES
+(
+    'tariffs:create-constrained-prepaid',
+    'Allows creating constrained prepaid tariff. Define the constraints in System settings - Configuration - constrained_prepaid_tariff.'
+);
+
+UPDATE db_metadata
+SET value = '46'
+WHERE name = 'database-version';

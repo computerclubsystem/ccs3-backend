@@ -51,6 +51,8 @@ import { RefreshTokenRequestMessageHandler } from './operator-request-message-ha
 import { SignOutRequestMessageHandler } from './operator-request-message-handlers/sign-out.mjs';
 import { UpdateDeviceRequestMessageHandler } from './operator-request-message-handlers/update-device.mjs';
 import { GetTariffCurrentUsageRequestMessageHandler } from './operator-request-message-handlers/get-tariff-current-usage.mjs';
+import { GetConstrainedPrepaidTariffSettingsRequestMessageHandler } from './operator-request-message-handlers/get-constrained-prepaid-tariff-settings.mjs';
+import { CreateConstrainedPrepaidTariffRequestMessageHandler } from './operator-request-message-handlers/create-constrained-prepaid-tariff.mjs';
 
 export class RequestMessageHandlerHelper {
     createOperatorRequestMessageHandlersMap(): Map<OperatorRequestMessageType, OperatorRequestMessageHandler> {
@@ -106,7 +108,8 @@ export class RequestMessageHandlerHelper {
         map.set(OperatorRequestMessageType.refreshTokenRequest, new RefreshTokenRequestMessageHandler());
         map.set(OperatorRequestMessageType.signOutRequest, new SignOutRequestMessageHandler());
         map.set(OperatorRequestMessageType.getTariffCurrentUsageRequest, new GetTariffCurrentUsageRequestMessageHandler());
-
+        map.set(OperatorRequestMessageType.getConstrainedPrepaidTariffSettingsRequest, new GetConstrainedPrepaidTariffSettingsRequestMessageHandler());
+        map.set(OperatorRequestMessageType.createConstrainedPrepaidTariffRequest, new CreateConstrainedPrepaidTariffRequestMessageHandler());
         return map;
     }
 }

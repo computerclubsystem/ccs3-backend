@@ -1,4 +1,4 @@
-import { ValueOf } from "src/declarations.mjs";
+import { ValueOf } from '../declarations.mjs';
 
 export const TariffType = {
     duration: 1,

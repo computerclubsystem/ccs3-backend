@@ -1,4 +1,4 @@
-import { ValueOf } from "src/declarations.mjs";
+import { ValueOf } from '../../../declarations.mjs';
 
 export const OperatorRequestMessageType = {
     createSignInCodeRequest: 'create-sign-in-code-request',
@@ -53,8 +53,11 @@ export const OperatorRequestMessageType = {
     forceSignOutAllUserSessionsRequest: 'force-sign-out-all-user-sessions-request',
     getCurrentShiftStatusRequest: 'get-current-shift-status-request',
     completeShiftRequest: 'complete-shift-request',
+    // TODO: Append 'Request' suffix to the name
     getShifts: 'get-shifts-request',
     getTariffCurrentUsageRequest: 'get-tariff-current-usage-request',
+    getConstrainedPrepaidTariffSettingsRequest: 'get-constrained-prepaid-tariff-settings-request',
+    createConstrainedPrepaidTariffRequest: 'create-constrained-prepaid-tariff-request',
 } as const;
 export type OperatorRequestMessageType = ValueOf<typeof OperatorRequestMessageType>;
 
@@ -114,6 +117,8 @@ export const OperatorReplyMessageType = {
     completeShiftReply: 'complete-shift-reply',
     getShiftsReply: 'get-shifts-reply',
     getTariffCurrentUsageReply: 'get-tariff-current-usage-reply',
+    getConstrainedPrepaidTariffSettingsReply: 'get-constrained-prepaid-tariff-settings-reply',
+    createConstrainedPrepaidTariffReply: 'create-constrained-prepaid-tariff-reply',
 } as const;
 export type OperatorReplyMessageType = ValueOf<typeof OperatorReplyMessageType>;
 

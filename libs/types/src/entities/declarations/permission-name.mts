@@ -1,4 +1,4 @@
-import { ValueOf } from "src/declarations.mjs";
+import { ValueOf } from '../../declarations.mjs';
 
 export const PermissionName = {
     all: 'all',
@@ -20,6 +20,7 @@ export const PermissionName = {
     tariffsCreatePrepaid: 'tariffs:create-prepaid',
     tariffsUpdate: 'tariffs:update',
     tariffsRechargeDuration: 'tariffs:recharge-duration',
+    tariffsCreateConstrainedPrepaid: 'tariffs:create-constrained-prepaid',
     usersRead: 'users:read',
     usersCreate: 'users:create',
     usersUpdate: 'users:update',

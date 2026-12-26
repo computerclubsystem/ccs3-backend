@@ -1,4 +1,4 @@
-import { ValueOf } from "src/declarations.mjs";
+import { ValueOf } from '../../declarations.mjs';
 
 export const MessageType = {
     // QR code sign-in
@@ -146,6 +146,8 @@ export const MessageType = {
     busRechargeTariffDurationReply: 'bus-recharge-tariff-duration-reply',
     busGetTariffCurrentUsageRequest: 'bus-get-tariff-current-usage-request',
     busGetTariffCurrentUsageReply: 'bus-get-tariff-current-usage-reply',
+    busCreateConstrainedPrepaidTariffRequest: 'bus-create-constrained-prepaid-tariff-request',
+    busCreateConstrainedPrepaidTariffReply: 'bus-create-constrained-prepaid-tariff-reply',
 
     // Roles and permissions
     busGetAllRolesRequest: 'bus-get-all-roles-request',
