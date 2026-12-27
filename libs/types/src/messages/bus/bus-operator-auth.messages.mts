@@ -1,7 +1,7 @@
-import { LongLivedAccessToken } from 'src/entities/long-lived-access-token.mjs';
+import { LongLivedAccessToken } from '../../entities/long-lived-access-token.mjs';
 import { MessageType } from '../declarations/message-type.mjs';
 import { Message } from '../declarations/message.mjs';
-import { PermissionName } from 'src/entities/declarations/permission-name.mjs';
+import { PermissionName } from '../../entities/declarations/permission-name.mjs';
 
 export interface BusUserAuthRequestMessageBody {
     username?: string;

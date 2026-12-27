@@ -5,9 +5,9 @@ import { ChannelName } from '@computerclubsystem/types/channels/channel-name.mjs
 import { Message } from '@computerclubsystem/types/messages/declarations/message.mjs';
 import { OperatorConnectionRoundTripData } from '@computerclubsystem/types/messages/operators/declarations/operator-connection-roundtrip-data.mjs';
 import { OperatorNotificationMessage, OperatorReplyMessage, OperatorRequestMessage } from '@computerclubsystem/types/messages/operators/declarations/operator.message.mjs';
-import { ConnectedClientData, IsTokenActiveResult, MessageStatItem } from 'src/declarations.mjs';
+import { ConnectedClientData, IsTokenActiveResult, MessageStatItem } from '../declarations.mjs';
 import { ProcessOperatorRequestMessageContext } from './declarations.mjs';
-import { CacheHelper } from 'src/cache-helper.mjs';
+import { CacheHelper } from '../cache-helper.mjs';
 
 export class MessageHandlerBase {
     publishToDevicesChannelAndWaitForReply<TReplyBody>(

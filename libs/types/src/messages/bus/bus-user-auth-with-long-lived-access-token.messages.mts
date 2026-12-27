@@ -1,3 +1,4 @@
+import { PermissionName } from '../../entities/declarations/permission-name.mjs';
 import { MessageType } from '../declarations/message-type.mjs';
 import { Message } from '../declarations/message.mjs';
 
@@ -20,7 +21,7 @@ export function createBusUserAuthWithLongLivedAccessTokenRequestMessage(): BusUs
 
 export interface BusUserAuthWithLongLivedAccessTokenReplyMessageBody {
     success: boolean;
-    permissions?: string[];
+    permissions?: PermissionName[];
     userId?: number;
     username?: string | null;
 }

@@ -14,7 +14,7 @@ import { createOperatorSignInInformationNotificationMessage } from '@computerclu
 import { createBusOperatorConnectionEventNotificationMessage } from '@computerclubsystem/types/messages/bus/bus-operator-connection-event-notification.message.mjs';
 import { createOperatorConfigurationNotificationMessage, OperatorConfigurationNotificationMessage } from '@computerclubsystem/types/messages/operators/operator-configuration-notification.message.mjs';
 import { MessageHandlerBase } from '../message-handler-base.mjs';
-import { UserAuthDataCacheValue } from 'src/cache-helper.mjs';
+import { UserAuthDataCacheValue } from '../../cache-helper.mjs';
 
 export class AuthRequestMessageHandler extends MessageHandlerBase implements OperatorRequestMessageHandler {
     async handle(context: ProcessOperatorRequestMessageContext): Promise<OperatorRequestMessageHandlerResult | void> {

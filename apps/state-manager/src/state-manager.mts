@@ -118,6 +118,7 @@ import { IDeviceWithTariff } from './storage/entities/device-with-tariff.mjs';
 import { ConstrainedPrepaidTariff } from '@computerclubsystem/types/messages/shared-declarations/non-admin-customer-card-creation-constraints.mjs';
 import { SystemSettingNameWithValue } from '@computerclubsystem/types/entities/system-setting-name-with-value.mjs';
 import { BusCreateConstrainedPrepaidTariffRequestMessage, createBusCreateConstrainedPrepaidTariffReplyMessage } from '@computerclubsystem/types/messages/bus/bus-create-constrained-prepaid-tariff.messages.mjs';
+import { PermissionName } from '@computerclubsystem/types/entities/declarations/permission-name.mjs';
 
 export class StateManager {
     private readonly className = (this as object).constructor.name;
@@ -3496,7 +3497,7 @@ export class StateManager {
 
             replyMsg.body.success = true;
             replyMsg.body.userId = storageLongLivedToken.user_id;
-            replyMsg.body.permissions = await this.storageProvider.getUserPermissions(user.id);
+            replyMsg.body.permissions = await this.storageProvider.getUserPermissions(user.id) as PermissionName[];
             replyMsg.body.username = user.username;
             replyMsg.body.longLivedAccessToken = this.entityConverter.toLongLivedAccessToken(storageLongLivedToken);
             return replyMsg;
@@ -3534,7 +3535,7 @@ export class StateManager {
             const permissions = await this.storageProvider.getUserPermissions(user.id);
             replyMsg.body.success = true;
             replyMsg.body.userId = user.id;
-            replyMsg.body.permissions = permissions;
+            replyMsg.body.permissions = permissions as PermissionName[];
             replyMsg.body.username = user.username;
         }
         return replyMsg;
