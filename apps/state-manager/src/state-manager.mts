@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto';
-
 import {
     RedisSubClient, RedisPubClient, RedisCacheClient, CreateConnectedRedisClientOptions,
     RedisClientMessageCallback
@@ -119,6 +117,7 @@ import { ConstrainedPrepaidTariff } from '@computerclubsystem/types/messages/sha
 import { SystemSettingNameWithValue } from '@computerclubsystem/types/entities/system-setting-name-with-value.mjs';
 import { BusCreateConstrainedPrepaidTariffRequestMessage, createBusCreateConstrainedPrepaidTariffReplyMessage } from '@computerclubsystem/types/messages/bus/bus-create-constrained-prepaid-tariff.messages.mjs';
 import { PermissionName } from '@computerclubsystem/types/entities/declarations/permission-name.mjs';
+import { CryptoHelper } from './crypto-helper.mjs';
 
 export class StateManager {
     private readonly className = (this as object).constructor.name;
@@ -128,6 +127,7 @@ export class StateManager {
     private readonly cacheClient = new RedisCacheClient();
     private readonly cacheHelper = new CacheHelper();
     private readonly logger = new Logger();
+    private readonly cryptoHelper = new CryptoHelper();
     private storageProvider!: StorageProvider;
     private state = this.createDefaultState();
     private readonly entityConverter = new EntityConverter();
@@ -3213,7 +3213,8 @@ export class StateManager {
             tariffToCreate.createdByUserId = message.body.userId;
             const storageTariffToCreate = this.entityConverter.toStorageTariff(tariffToCreate);
             storageTariffToCreate.created_at = this.dateTimeHelper.getCurrentUTCDateTimeAsISOString();
-            const createdStorageTariff = await this.storageProvider.createTariff(storageTariffToCreate, null, this.state.constrainedPrepaidTariff.groupIds);
+            const passwordHash = this.cryptoHelper.getSha512(this.state.constrainedPrepaidTariff.password);
+            const createdStorageTariff = await this.storageProvider.createTariff(storageTariffToCreate, passwordHash, this.state.constrainedPrepaidTariff.groupIds);
             if (!createdStorageTariff) {
                 replyMsg.header.failure = true;
                 replyMsg.header.errors = [{
@@ -4194,7 +4195,7 @@ export class StateManager {
     }
 
     createUUIDString(): string {
-        return randomUUID().toString();
+        return this.cryptoHelper.getRandomUUID();
     }
 
     isPrepaidType(tariffType: TariffType): boolean {
